@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="author" content="Hao-Jen Chien, Wei-Lun Chao, Yu-Lun Liu">
+  <title>Footing: One Scale from Planted Feet for Multi-Person World-Space Recovery in Broadcast Dance Video</title>
+  <meta name="description"
+    content="Footing estimates one camera-human scale per clip from planted feet and removes most of the world-space drift of every performer in broadcast dance video, without retraining. With the K-Pop stress test.">
+  <meta property="og:title" content="Footing: One Scale from Planted Feet for Multi-Person World-Space Recovery in Broadcast Dance Video">
+  <meta property="og:description"
+    content="Camera motion turns into human drift when camera and human estimates are combined at mismatched scales. One scale per clip, estimated from planted feet, removes most of it with no retraining.">
+  <meta property="og:type" content="website">
+  <meta name="theme-color" content="#07070b">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap"
+    rel="stylesheet">
+  <script>document.documentElement.classList.add("js");</script>
+  <link rel="stylesheet" href="static/css/page.css">
+</head>
+
+<body>
+
+  <nav id="nav">
+    <div class="nav-links">
+      <a href="#overview">Overview</a>
+      <a href="#stress-test">Stress Test</a>
+      <a href="#method">Method</a>
+      <a href="#results">Results</a>
+      <a href="#applications">Applications</a>
+    </div>
+    <div class="nav-progress"><span id="nav-progress"></span></div>
+  </nav>
+
+  <!-- ================================================================
+     HERO: our clips as a lit wall behind the title
+================================================================ -->
+  <section class="hero dark" id="top">
+    <div class="hero-wall" id="hero-wall" aria-hidden="true"></div>
+    <div class="hero-shade"></div>
+    <div class="container hero-inner">
+      <h1>Footing: <span class="grad">One Scale from Planted Feet</span> for <span class="nobr">Multi-Person</span>
+        <span class="nobr wide"><span class="nobr">World-Space</span> Recovery</span> <span class="nobr wide">in Broadcast
+          <span class="nobr">Dance Video</span></span></h1>
+      <div class="authors">
+        <p class="names"><span><a href="https://chien90190.github.io/">Hao-Jen Chien</a><sup>1</sup></span>
+          <span><a href="https://sites.google.com/view/wei-lun-harry-chao">Wei-Lun Chao</a><sup>2</sup></span>
+          <span><a href="https://yulunalexliu.github.io/">Yu-Lun Liu</a><sup>1</sup></span></p>
+        <p class="affils"><span><sup>1</sup>National Yang Ming Chiao Tung University</span>
+          <span><sup>2</sup>Boston University</span></p>
+      </div>
+      <div class="links">
+        <a class="btn primary" href="https://arxiv.org/abs/2610.19729"><svg viewBox="0 0 24 24">
+            <path
+              d="M6 2h8l6 6v14H6zm7 1.5V9h5.5zM8.5 13v5h1.2v-1.7h.8a1.65 1.65 0 0 0 0-3.3zm1.2 1h.8a.65.65 0 0 1 0 1.3h-.8zm3-1v5h1.6a2.5 2.5 0 0 0 0-5zm1.2 1h.4a1.5 1.5 0 0 1 0 3h-.4zm3.1-1v5h1.2v-2h1.6v-1H18v-1h1.9v-1z" />
+          </svg>Paper (arXiv)</a>
+        <a class="btn ghost" href="https://github.com/chien90190/worldhmr-fastcam"><svg viewBox="0 0 24 24">
+            <path
+              d="M12 2a10 10 0 0 0-3.2 19.5c.5.1.7-.2.7-.5v-1.7c-2.8.6-3.4-1.3-3.4-1.3-.4-1.2-1.1-1.5-1.1-1.5-.9-.6.1-.6.1-.6 1 .1 1.5 1 1.5 1 .9 1.5 2.3 1.1 2.9.8.1-.6.3-1.1.6-1.3-2.2-.3-4.6-1.1-4.6-5 0-1.1.4-2 1-2.7-.1-.2-.4-1.3.1-2.6 0 0 .8-.3 2.7 1a9.4 9.4 0 0 1 5 0c1.9-1.3 2.7-1 2.7-1 .5 1.3.2 2.4.1 2.6.6.7 1 1.6 1 2.7 0 3.9-2.3 4.7-4.6 5 .4.3.7.9.7 1.9V21c0 .3.2.6.7.5A10 10 0 0 0 12 2" />
+          </svg>Code</a>
+        <a class="btn ghost" href="https://huggingface.co/datasets/chien90190/worldhmr-fastcam"><svg viewBox="0 0 24 24">
+            <path
+              d="M12 2C7.6 2 4 3.3 4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5c0-1.7-3.6-3-8-3m0 2c3.9 0 6 1 6 1s-2.1 1-6 1-6-1-6-1 2.1-1 6-1M6 7.3C7.6 7.8 9.7 8 12 8s4.4-.2 6-.7V10c0 .5-2.3 1.5-6 1.5S6 10.5 6 10zm0 5c1.6.5 3.7.7 6 .7s4.4-.2 6-.7V15c0 .5-2.3 1.5-6 1.5S6 15.5 6 15zm0 5c1.6.5 3.7.7 6 .7s4.4-.2 6-.7V19c0 .5-2.3 1-6 1s-6-.5-6-1z" />
+          </svg>Dataset</a>
+      </div>
+      <ul class="hero-stats">
+        <li><b><span class="count" data-to="5">5</span>&times;</b><span>faster camera than EMDB, 626 broadcast clips</span>
+          <span class="stat-meter" aria-hidden="true" style="--max: 1.3; --fill: 1.05"><i class="fill"></i><i
+              class="tick" style="--at: .2"></i><em style="--at: .2">EMDB</em><em class="dir end">faster
+              &rarr;</em></span></li>
+        <li><b><span class="count" data-to="0.26" data-dec="2">0.26</span>&nbsp;m</b><span>stationary-performer drift,
+            from 2.39&nbsp;m</span>
+          <span class="stat-meter shrink" aria-hidden="true" style="--max: 2.5; --fill: .26"><i class="fill"></i><i
+              class="tick" style="--at: 2.39"></i><em class="dir">&larr; better</em></span></li>
+        <li><b><span class="count" data-to="13.8" data-dec="1">13.8</span>%</b><span>Ratio Diff to a static camera,
+            best baseline 18.0%</span>
+          <span class="stat-meter shrink" aria-hidden="true" style="--max: 50; --fill: 13.8"><i class="fill"></i><i
+              class="tick" style="--at: 18"></i><em class="dir">&larr; better</em></span></li>
+        <li><b>Drop-in</b><span>for 5&nbsp;other backbone and odometry pairs, no retraining</span></li>
+      </ul>
+      <p class="disclaimer"><b>Research use.</b> This page is for non-commercial academic research. The clips are
+        short, silent excerpts of <span class="nobr">K-pop</span> broadcasts, owned by their copyright holders and shown
+        only to illustrate 3D human mesh recovery. Source videos are not distributed, and broadcast logos and lyrics are
+        blurred.</p>
+    </div>
+  </section>
+
+  <!-- ================================================================
+     TEASER VIDEO, dark, straight out of the hero
+================================================================ -->
+  <section id="demo" class="dark">
+    <div class="container wide">
+      <!-- the teaser's title and captions are burned in, made by code/teaser_vid/ -->
+      <figure class="teaser-fig reveal">
+        <div class="panel" id="teaser" role="img"
+          aria-label="Teaser: broadcast clips with the recovered meshes, before and after the scale correction in 2D and in world space">
+          <div class="bar"><span id="teaser-bar"></span></div>
+        </div>
+        <div class="toolbar">
+          <div class="playback">
+            <button class="chip" id="teaser-play">Pause</button>
+          </div>
+        </div>
+      </figure>
+    </div>
+  </section>
+
+  <!-- ================================================================
+     01 OVERVIEW: the abstract as problem / diagnosis / correction, then the figure (camera map, three moments)
+================================================================ -->
+  <section id="overview" class="tone-white">
+    <div class="container">
+      <div class="reveal">
+        <div class="kicker"><b>01</b>Overview</div>
+        <h2 class="title">A scale mismatch turns camera motion into <span class="grad">human drift</span>.</h2>
+      </div>
+      <div class="abstract reveal">
+        <article>
+          <h3>The problem <span>01</span></h3>
+          <p>Choreography formation modeling and dance camera synthesis need every performer and the camera in
+            <b>one shared world aligned with the video</b>. Direct world-space methods place each performer in a
+            separate world and lose this alignment. Compositional methods keep it by sharing one camera, but
+            <b>drift by meters</b> under broadcast camera motion.</p>
+        </article>
+        <article>
+          <h3>The diagnosis <span>02</span></h3>
+          <p>We trace this drift to a <b>camera-human scale mismatch</b>. The camera and the people are recovered at
+            separate scales, so part of the camera's motion enters every performer's trajectory. One scale per clip
+            explains the drift <b>nearly as well as one per performer</b>.</p>
+        </article>
+        <article>
+          <h3>The correction <span>03</span></h3>
+          <p>Footing estimates this scale from <b>planted feet</b>, which stay still in the world. Rescaling the camera
+            path moves all performers together and removes most of the drift <b>without changing any
+              reprojection</b>. It needs no retraining and <span class="nobr">works with existing backbones</span>.</p>
+        </article>
+      </div>
+      <figure class="overview-fig reveal">
+        <div class="rf-wrap">
+          <div class="rf-grid rolls">
+            <div class="ov-map">
+              <span class="eyebrow">Camera path</span>
+              <svg class="floor" viewBox="0 0 100 521" aria-hidden="true"><defs><pattern id="ov-floor" patternUnits="userSpaceOnUse" x="19.38" y="7.88" width="25.87" height="25.87"><rect class="tile" width="25.87" height="25.87"/><rect class="tile dark" width="12.93" height="12.93"/><rect class="tile dark" x="12.93" y="12.93" width="12.93" height="12.93"/></pattern></defs><rect x="-621" width="1342" height="521" fill="url(#ov-floor)"/></svg>
+              <svg viewBox="0 0 100 521" style="--k: 2.29" role="img" aria-label="Top view of the broadcast camera moving toward the performers: ours dance in place, PromptHMR's in gray drift toward the camera; the three moments numbered 1 to 3"><polyline class="path" points="45.2,489.1 45.2,490.9 45.1,492.6 45.0,494.5 44.8,496.2 44.4,498.6 44.1,499.4 43.9,499.8 43.7,500.1 43.6,500.3 43.4,500.3 43.3,500.3 43.3,500.2 43.3,499.8 43.2,499.4 43.2,498.8 43.1,498.4 43.1,497.7 43.1,497.1 43.0,496.4 43.9,496.0 44.1,495.2 44.1,494.4 44.1,493.8 44.1,493.0 43.9,491.5 43.7,490.3 43.6,489.1 43.4,488.0 43.3,484.6 43.2,481.3 43.1,477.9 42.9,474.4 42.8,467.3 42.7,463.0 42.6,458.8 42.5,455.0 42.5,445.7 42.5,440.4 42.5,435.7 42.5,431.2 42.5,421.9 42.5,416.5 42.6,411.7 42.6,406.6 42.7,396.2 42.9,390.4 43.1,385.2 43.3,380.0 43.8,370.2 44.2,364.7 44.5,359.7 44.8,354.8 45.0,345.2 45.2,339.6 45.3,334.6 45.4,333.7 45.5,329.2 45.6,318.8 45.7,313.3 45.8,308.0 46.0,303.0 46.3,293.4 46.6,288.1 46.7,283.2 47.1,278.4 48.0,269.7 49.6,264.8 50.9,260.6 52.0,256.4 53.0,248.9 53.6,245.3 54.2,242.9 55.1,241.4 58.0,239.9 59.4,239.0 61.0,238.2 62.7,237.4 66.4,235.7 67.5,234.8 68.3,234.0 69.8,233.1 72.0,231.6 73.2,230.6 75.4,229.4 77.1,228.3 78.1,227.2 79.1,226.3"/><polyline class="walk drift" points="50.2,138.0 50.3,138.0 50.3,138.0 50.3,138.0 50.4,138.1 50.5,138.3 50.5,138.4 50.6,138.7 50.6,139.1 50.5,139.6 50.4,140.1 50.4,140.6 50.3,141.1 50.2,141.6 50.1,141.8 50.0,142.1 49.9,142.3 49.8,142.4 49.8,142.5 49.7,142.6 49.7,142.8 49.6,143.0 49.6,143.3 49.5,143.5 49.4,143.8 49.2,144.0 49.2,144.3 49.1,144.6 49.1,145.0 49.1,145.3 49.2,145.8 49.3,146.4 49.5,146.9 49.7,147.4 50.0,148.0 50.2,148.4 50.5,148.9 50.5,149.3 50.6,149.8 50.6,150.3 50.6,150.9 50.5,151.8 50.4,152.9 50.4,154.1 50.3,155.3 50.2,156.4 50.1,157.3 49.9,158.0 49.8,158.6 49.7,159.2 49.7,159.8 49.7,160.3 49.8,160.9 50.0,161.6 50.2,162.4 50.3,163.2 50.5,163.9 50.6,164.4 50.6,164.9 50.7,165.4 50.8,165.8 50.8,166.2 50.9,166.5 50.9,166.9 50.8,167.2 50.8,167.6 50.7,167.9 50.5,168.2 50.4,168.5 50.2,168.8 49.9,169.0 49.6,169.3 49.3,169.5 49.0,169.7 48.6,169.9 48.2,170.1 47.7,170.3 47.2,170.3 46.6,170.4 46.1,170.4 45.6,170.4 45.2,170.4 44.8,170.2 44.6,170.0 44.4,169.8 44.2,169.6 44.1,169.4 44.0,169.3"/><circle class="who drift" cx="44.0" cy="169.3" r="4.11"/><polyline class="walk drift" points="61.4,113.7 61.4,113.7 61.3,113.7 61.3,113.8 61.2,114.0 61.1,114.1 61.1,114.4 61.0,114.8 60.9,115.2 60.9,115.8 61.0,116.3 61.0,117.0 61.1,117.5 61.2,118.0 61.3,118.5 61.4,118.8 61.5,119.2 61.6,119.6 61.7,119.9 61.7,120.3 61.7,120.7 61.8,121.1 61.8,121.6 61.8,122.0 61.8,122.5 61.8,123.0 61.9,123.5 62.0,124.0 62.0,124.5 62.1,125.1 62.2,125.6 62.1,126.1 62.3,126.6 62.3,127.1 62.4,127.7 62.5,128.2 62.6,128.9 62.8,129.6 63.0,130.3 63.1,131.1 63.2,132.0 63.2,132.9 63.2,134.0 63.2,135.1 63.2,136.2 63.1,137.2 63.0,138.0 62.9,138.8 62.8,139.5 62.8,140.2 62.8,140.8 63.0,141.3 63.1,141.9 63.3,142.4 63.5,143.0 63.6,143.5 63.8,144.0 64.0,144.6 64.2,145.2 64.5,145.8 64.8,146.3 65.0,146.8 65.2,147.2 65.3,147.7 65.5,148.2 65.5,148.9 65.4,149.7 65.3,150.7 65.1,151.7 64.7,152.8 64.4,154.0 64.1,155.0 63.8,155.8 63.6,156.4 63.3,156.9 63.1,157.3 62.8,157.6 62.5,157.9 62.1,158.2 61.8,158.4 61.4,158.7 61.0,159.0 60.6,159.3 60.2,159.5 59.9,159.7 59.8,159.8 59.8,159.9 59.8,160.0"/><circle class="who drift" cx="59.8" cy="160.0" r="4.11"/><polyline class="walk drift" points="44.6,101.8 44.5,101.9 44.5,101.9 44.5,102.0 44.5,101.9 44.5,102.0 44.5,102.1 44.5,102.4 44.5,102.7 44.5,103.1 44.5,103.5 44.6,103.9 44.6,104.3 44.6,104.6 44.6,105.0 44.7,105.3 44.7,105.6 44.7,105.9 44.7,106.2 44.7,106.4 44.7,106.7 44.8,107.0 44.7,107.4 44.7,107.9 44.6,108.5 44.5,109.0 44.5,109.5 44.4,110.1 44.4,110.6 44.4,111.2 44.4,111.9 44.5,112.5 44.5,113.2 44.6,113.7 44.7,114.2 44.8,114.7 44.8,115.1 44.9,115.6 44.9,116.1 44.9,116.7 44.9,117.4 44.9,118.5 44.8,119.8 44.8,121.5 44.9,123.2 44.9,124.8 44.9,126.4 44.9,127.5 44.9,128.2 44.9,128.8 45.0,129.3 45.0,129.7 45.0,130.3 45.1,131.1 45.2,132.1 45.3,133.3 45.5,134.4 45.7,135.4 45.9,136.4 46.0,137.4 46.1,138.3 46.2,139.1 46.2,139.7 46.2,140.3 46.2,140.7 46.1,141.1 46.1,141.6 46.1,142.1 46.0,142.8 45.8,143.7 45.6,144.6 45.4,145.5 45.1,146.4 44.8,147.2 44.5,148.0 44.1,148.7 43.8,149.3 43.5,149.8 43.3,150.2 43.0,150.6 42.8,151.1 42.6,151.5 42.5,151.9 42.3,152.2 42.3,152.5 42.2,152.6 42.2,152.7 42.3,152.7"/><circle class="who drift" cx="42.3" cy="152.7" r="4.11"/><polyline class="walk drift" points="32.4,114.4 32.4,114.5 32.4,114.5 32.3,114.5 32.3,114.6 32.3,114.7 32.3,114.8 32.3,115.0 32.3,115.1 32.3,115.5 32.2,115.9 32.2,116.3 32.2,116.6 32.0,116.9 32.0,117.2 31.9,117.5 31.8,117.7 31.8,117.9 31.7,118.1 31.7,118.2 31.7,118.3 31.7,118.6 31.7,119.0 31.7,119.2 31.7,119.5 31.9,119.9 31.9,120.3 31.9,120.8 31.8,121.3 31.8,121.9 31.8,122.4 31.8,123.0 31.8,123.5 31.9,124.1 32.0,124.6 32.0,125.1 32.1,125.7 32.2,126.3 32.1,127.0 32.0,127.9 31.8,128.8 31.5,130.1 31.4,132.0 31.2,133.9 31.0,135.3 30.9,136.4 30.7,137.4 30.6,138.2 30.5,138.8 30.5,139.5 30.5,140.0 30.4,140.6 30.4,141.1 30.5,141.9 30.6,143.1 30.6,144.8 30.6,146.6 30.6,148.4 30.6,149.9 30.6,151.0 30.5,151.8 30.4,152.5 30.4,153.1 30.3,153.8 30.2,154.3 30.1,154.8 30.0,155.3 29.8,155.9 29.6,156.4 29.4,156.9 29.2,157.4 29.0,157.7 28.9,158.1 28.6,158.3 28.4,158.6 28.0,158.9 27.6,159.0 27.2,159.2 26.7,159.4 26.3,159.5 25.8,159.7 25.4,159.9 24.9,160.1 24.5,160.2 24.2,160.3 23.9,160.4 23.7,160.5 23.6,160.5"/><circle class="who drift" cx="23.6" cy="160.5" r="4.11"/><polyline class="walk drift" points="26.4,71.6 26.4,71.6 26.4,71.7 26.4,71.7 26.4,71.8 26.4,71.8 26.4,71.9 26.4,72.0 26.4,72.3 26.3,72.7 26.2,73.1 26.2,73.5 26.1,74.0 26.1,74.5 26.1,74.9 26.0,75.2 26.0,75.6 26.0,75.7 26.0,75.9 26.0,76.0 25.9,76.2 26.1,76.7 26.1,76.8 26.2,77.1 26.2,77.4 26.2,77.8 26.1,78.2 26.1,78.7 26.1,79.4 26.0,80.1 26.0,80.8 25.9,81.6 25.9,82.5 25.9,83.4 25.9,84.3 25.9,85.2 25.8,86.1 25.8,87.0 25.8,88.0 25.7,89.2 25.7,90.9 25.8,93.4 25.9,96.3 26.0,99.1 26.1,102.0 26.2,104.8 26.2,107.7 26.4,110.5 26.4,113.0 26.5,114.7 26.5,115.8 26.6,116.6 26.6,117.2 26.6,117.9 26.6,118.8 26.6,120.0 26.6,121.9 26.6,123.8 26.6,125.8 26.5,127.8 26.5,129.7 26.4,131.5 26.3,133.0 26.2,134.4 26.1,135.6 26.0,136.6 25.8,137.7 25.6,138.8 25.4,139.8 25.2,140.8 24.9,141.9 24.6,142.9 24.3,143.8 23.9,144.7 23.6,145.5 23.3,146.3 23.0,146.9 22.7,147.4 22.5,147.9 22.2,148.4 22.0,148.7 21.8,149.0 21.6,149.2 21.4,149.3 21.3,149.5 21.1,149.7 21.0,149.8 20.9,149.9"/><circle class="who drift" cx="20.9" cy="149.9" r="4.11"/><polyline class="walk drift" points="48.7,-34.8 48.9,-34.9 49.0,-35.1 49.0,-36.0 49.1,-37.2 49.0,-38.7 49.1,-40.3 49.1,-41.9 49.2,-43.4 49.3,-44.9 49.3,-46.4 49.4,-47.9 49.4,-49.4 49.4,-50.9 49.5,-52.7 49.5,-54.0 49.5,-55.4 49.6,-56.7 49.6,-58.0 49.6,-59.4 49.7,-60.6 49.8,-61.7 49.8,-62.8 49.7,-63.8 49.8,-64.8 49.8,-65.9 49.8,-66.9 49.8,-67.8 49.7,-68.6 49.6,-69.3 49.5,-70.0 49.4,-70.7 49.3,-71.4 49.2,-72.1 49.1,-72.4 49.0,-72.6 48.9,-72.7 48.7,-72.8 48.6,-72.8 48.5,-72.8 48.4,-72.6 48.2,-72.4 48.0,-71.9 47.5,-71.1 47.1,-70.4 46.6,-69.8 46.2,-69.1 45.7,-68.5 45.4,-67.9 45.0,-67.2 44.7,-66.5 44.4,-65.9 44.1,-65.2 43.9,-64.6 43.7,-63.9 43.5,-63.3 43.4,-62.7 43.2,-62.1 43.0,-61.6 42.9,-61.2 42.6,-60.7 42.4,-60.2 42.1,-59.6 41.8,-59.0 41.5,-58.4 41.3,-57.9 41.1,-57.3 40.9,-56.7 40.7,-56.2 40.5,-55.8 40.3,-55.4 40.2,-55.0 40.0,-54.7 39.8,-54.3 39.6,-54.0 39.5,-53.7 39.3,-53.4 39.2,-53.1 39.1,-52.8 39.0,-52.4 38.8,-52.2 38.7,-52.0 38.6,-51.9 38.5,-51.8 38.4,-51.7 38.3,-51.7 38.2,-51.7 38.2,-51.6"/><circle class="who drift" cx="38.2" cy="-51.6" r="4.11"/><polyline class="walk" stroke="#e8b04b" points="32.9,126.5 32.8,126.7 32.9,126.8 32.9,126.8 32.9,126.8 32.9,127.0 32.9,127.1 33.0,127.1 33.1,127.2 33.1,127.3 33.1,127.4 33.1,127.4 33.2,127.4 33.3,127.4 33.4,127.3 33.3,127.3 33.3,127.3 33.3,127.3 33.3,127.3 33.4,127.4 33.5,127.5 33.7,127.6 33.5,127.7 33.6,127.7 33.8,127.6 33.8,127.6 33.8,127.5 33.8,127.4 33.9,127.3 34.0,127.1 34.0,126.9 34.0,126.8 34.0,126.9 34.1,127.1 34.1,127.2 34.2,127.5 34.1,127.7 34.3,127.9 34.3,128.1 34.1,128.1 33.9,128.0 34.1,128.0 34.5,128.0 34.7,128.0 34.5,127.9 34.4,127.8 34.3,127.8 34.1,127.7 33.9,127.7 33.9,127.4 33.8,127.2 33.9,127.0 33.8,126.7 33.9,126.5 33.9,126.3 33.8,126.3 34.0,126.3 34.3,126.3 34.6,126.3 34.8,126.4 35.0,126.6 35.1,126.6 35.2,126.7 35.3,126.7 35.4,126.7 35.6,126.8 35.7,126.8 36.0,126.8 36.3,126.8 36.6,126.7 36.9,126.7 37.2,126.6 37.5,126.6 37.7,126.4 37.9,126.4 37.9,126.4 37.9,126.3 37.9,126.3 37.8,126.3 37.7,126.3 37.7,126.2 37.5,126.1 37.6,126.2 37.7,126.1 37.7,125.9 37.6,125.6 37.6,125.3 37.7,125.1"/><circle class="who" fill="#e8b04b" cx="37.7" cy="125.1" r="4.11"/><polyline class="walk" stroke="#b8336a" points="62.4,116.0 62.3,116.0 62.3,116.0 62.2,116.2 62.1,116.3 62.0,116.4 62.0,116.6 62.2,117.2 62.3,117.5 62.2,117.8 62.3,118.0 62.3,118.2 62.5,118.4 62.6,118.6 62.7,118.7 62.9,118.8 63.1,118.9 63.3,118.9 63.4,118.8 63.6,118.9 63.7,119.0 63.8,119.1 63.9,119.1 64.0,119.2 64.1,119.4 64.1,119.5 64.0,119.5 64.0,119.5 64.0,119.5 64.0,119.4 64.0,119.1 64.0,118.8 64.0,118.8 64.0,118.8 64.0,118.9 64.1,119.0 64.2,119.2 64.1,119.4 64.1,119.6 64.2,119.7 64.2,119.9 64.2,119.9 64.4,120.1 64.7,120.3 65.1,120.5 65.5,120.6 65.2,120.8 64.9,121.1 64.4,121.2 64.1,121.2 63.9,121.1 63.9,121.0 63.9,120.8 64.0,120.6 64.1,120.4 64.4,120.2 64.9,120.0 65.1,119.6 65.4,119.2 65.5,118.9 65.7,118.7 65.6,118.5 65.6,118.4 65.5,118.4 65.5,118.4 65.6,118.5 65.7,118.7 65.8,119.1 65.9,119.6 66.3,119.9 66.7,120.2 67.0,120.3 67.4,120.5 67.6,120.7 67.9,120.8 67.9,121.2 67.8,121.4 67.9,121.6 67.9,121.9 67.9,122.1 67.9,122.2 68.1,122.3 68.2,122.4 68.4,122.6 68.4,122.9 68.5,123.3 68.5,123.5 68.5,123.5"/><circle class="who" fill="#b8336a" cx="68.5" cy="123.5" r="4.11"/><polyline class="walk" stroke="#2a9d8f" points="44.0,94.9 43.9,94.9 44.0,94.9 44.0,94.9 44.0,95.0 44.0,95.2 44.1,95.4 44.4,95.5 44.5,95.6 44.7,95.7 44.8,95.7 44.9,95.7 45.1,95.7 45.2,95.7 45.3,95.8 45.4,95.9 45.5,95.9 45.6,95.9 45.7,95.9 45.6,96.0 45.7,96.0 45.6,96.1 45.7,96.1 45.7,96.2 45.8,96.2 45.7,96.2 45.7,96.2 45.7,96.2 45.6,96.3 45.5,96.3 45.5,96.4 45.6,96.8 45.8,97.2 45.9,97.6 45.9,97.7 45.9,97.7 46.0,97.8 46.1,98.0 46.1,98.3 46.1,98.5 46.1,98.9 46.1,99.3 46.2,99.8 46.6,100.3 47.1,100.7 47.1,100.9 47.1,101.0 47.1,101.0 46.8,101.2 46.6,101.4 46.6,101.4 46.5,101.4 46.6,101.2 46.7,101.2 47.0,101.0 47.3,100.9 47.4,100.8 47.6,100.8 47.6,100.8 47.6,100.8 47.6,100.7 47.4,100.6 47.4,100.6 47.3,100.7 47.4,100.7 47.6,100.8 47.7,101.0 47.9,100.9 48.1,100.8 48.4,100.7 48.7,100.6 48.9,100.4 49.0,100.4 49.1,100.4 49.2,100.5 49.3,100.3 49.5,100.1 49.7,100.0 49.4,100.2 49.2,100.3 49.0,100.3 48.8,100.3 48.6,100.4 48.5,100.4 48.5,100.4 48.5,100.3 48.4,100.1 48.5,100.1"/><circle class="who" fill="#2a9d8f" cx="48.5" cy="100.1" r="4.11"/><polyline class="walk" stroke="#d1495b" points="24.1,58.1 24.1,58.1 24.1,58.1 24.2,58.1 24.2,58.1 24.4,58.1 24.4,58.1 24.5,58.1 24.6,58.1 24.7,58.0 24.8,58.1 24.7,58.1 24.8,58.1 24.9,58.1 24.9,58.2 24.9,58.2 24.9,58.3 25.0,58.3 25.0,58.5 25.1,58.6 25.2,58.9 25.3,59.3 25.5,59.7 25.7,60.4 25.7,60.8 25.7,61.2 25.7,61.5 25.7,61.8 25.7,62.2 25.7,62.5 25.7,62.9 25.9,63.2 25.9,63.6 26.0,63.9 26.2,64.3 26.2,64.6 26.3,64.8 26.4,64.7 26.4,64.8 26.3,64.6 26.2,64.5 26.0,64.6 25.8,64.9 25.7,65.4 26.5,67.0 27.2,68.6 28.0,70.2 27.8,70.5 27.5,70.7 27.4,70.8 27.4,70.7 27.2,70.7 27.2,70.8 27.2,71.0 27.1,71.4 27.0,71.8 26.9,72.2 26.9,72.8 27.0,73.4 26.9,74.6 26.8,75.9 26.8,77.2 27.0,77.8 27.0,78.3 26.9,78.7 27.0,79.2 27.0,79.5 27.0,79.9 27.0,80.1 27.1,80.3 27.2,80.3 27.3,80.2 27.4,79.8 27.5,79.6 27.5,79.3 27.5,79.1 27.6,78.7 27.4,78.7 27.4,78.4 27.0,78.3 26.7,78.2 26.5,78.0 26.3,77.8 26.1,77.6 26.0,77.6 25.9,77.5 25.9,77.5 25.8,77.5"/><circle class="who" fill="#d1495b" cx="25.8" cy="77.5" r="4.11"/><polyline class="walk" stroke="#3d8fd1" points="53.0,145.9 52.9,145.7 53.0,145.7 53.0,145.7 53.0,145.6 53.1,145.5 53.2,145.5 53.1,145.6 53.1,145.7 52.9,145.7 52.9,145.7 52.9,145.7 52.8,145.8 52.8,145.9 52.8,145.9 52.8,146.0 52.8,146.0 52.8,146.0 52.9,145.9 52.8,146.0 52.9,146.1 53.1,146.5 53.1,146.6 52.9,146.6 52.7,146.6 52.7,146.3 52.6,146.4 52.5,146.4 52.3,146.4 52.5,146.2 52.6,145.9 52.7,145.6 52.9,145.3 53.1,144.9 53.3,144.8 53.4,144.6 53.5,144.6 53.4,144.6 53.3,144.6 53.2,144.7 53.6,143.9 53.9,143.1 54.4,142.4 54.7,141.7 54.6,141.7 54.3,141.9 53.8,142.3 53.3,142.7 52.9,143.0 52.8,143.3 52.7,143.4 52.7,143.5 52.9,143.4 53.1,143.3 53.3,143.1 53.5,142.9 53.6,142.6 53.6,142.3 53.6,142.1 53.5,141.9 53.6,141.7 53.6,141.4 53.7,141.2 53.7,141.0 53.7,141.0 53.7,141.1 54.0,141.3 54.2,141.5 54.4,141.6 54.6,141.6 54.9,141.4 55.3,140.8 55.8,140.2 56.4,139.6 56.5,139.4 56.6,139.5 56.8,139.6 56.9,139.7 57.0,139.8 56.9,140.0 56.8,139.9 56.7,139.8 56.5,139.6 56.4,139.2 56.3,138.9 56.3,138.9 56.3,138.8 56.2,138.8"/><circle class="who" fill="#3d8fd1" cx="56.2" cy="138.8" r="4.11"/><text class="lbl" x="50.0" y="42.0">performers</text><g class="at" transform="translate(42.5 445.7)"><circle r="13.72"/><text dy="5.49">1</text></g><g class="at" transform="translate(44.2 364.7)"><circle r="13.72"/><text dy="5.49">2</text></g><g class="at" transform="translate(47.1 278.4)"><circle r="13.72"/><text dy="5.49">3</text></g></svg>
+            </div>
+            <span></span>
+            <div class="rf-time" aria-hidden="true"><span>1</span><span>2</span><span>3</span></div>
+            <span class="rf-row">PromptHMR</span>
+            <div class="ov-cell"><img src="static/images/overview/000524_037_prompthmr_reproj_037.jpg" alt="PromptHMR's meshes on the video at moment 1, with a zoom on one performer's legs" loading="lazy"><span class="ov-src" style="--x:42.5%;--y:63.33%;--w:8.59%;--h:15.28%"></span><svg class="ov-link" viewBox="0 0 256 90" preserveAspectRatio="none" aria-hidden="true"><line x1="81.7" y1="57.0" x2="166" y2="0"/><line x1="81.7" y1="70.7" x2="166" y2="90"/></svg><img class="ov-zoom" src="static/images/overview/000524_037_prompthmr_inset_037.jpg" alt="" loading="lazy"></div>
+            <div class="ov-cell"><img src="static/images/overview/000524_037_prompthmr_reproj_050.jpg" alt="PromptHMR's meshes on the video at moment 2, with a zoom on one performer's legs" loading="lazy"><span class="ov-src" style="--x:48.52%;--y:61.25%;--w:8.59%;--h:15.28%"></span><svg class="ov-link" viewBox="0 0 256 90" preserveAspectRatio="none" aria-hidden="true"><line x1="91.4" y1="55.1" x2="166" y2="0"/><line x1="91.4" y1="68.9" x2="166" y2="90"/></svg><img class="ov-zoom" src="static/images/overview/000524_037_prompthmr_inset_050.jpg" alt="" loading="lazy"></div>
+            <div class="ov-cell"><img src="static/images/overview/000524_037_prompthmr_reproj_065.jpg" alt="PromptHMR's meshes on the video at moment 3, with a zoom on one performer's legs" loading="lazy"><span class="ov-src" style="--x:45.31%;--y:57.36%;--w:11.88%;--h:21.11%"></span><svg class="ov-link" viewBox="0 0 256 90" preserveAspectRatio="none" aria-hidden="true"><line x1="91.5" y1="51.6" x2="166" y2="0"/><line x1="91.5" y1="70.6" x2="166" y2="90"/></svg><img class="ov-zoom" src="static/images/overview/000524_037_prompthmr_inset_065.jpg" alt="" loading="lazy"></div>
+            <span class="rf-row">Ours</span>
+            <div class="ov-cell"><img src="static/images/overview/000524_037_ours_reproj_037.jpg" alt="Our meshes on the video at moment 1, with a zoom on the same performer's legs" loading="lazy"><span class="ov-src" style="--x:42.5%;--y:63.33%;--w:8.59%;--h:15.28%"></span><svg class="ov-link" viewBox="0 0 256 90" preserveAspectRatio="none" aria-hidden="true"><line x1="81.7" y1="57.0" x2="166" y2="0"/><line x1="81.7" y1="70.7" x2="166" y2="90"/></svg><img class="ov-zoom" src="static/images/overview/000524_037_ours_inset_037.jpg" alt="" loading="lazy"></div>
+            <div class="ov-cell"><img src="static/images/overview/000524_037_ours_reproj_050.jpg" alt="Our meshes on the video at moment 2, with a zoom on the same performer's legs" loading="lazy"><span class="ov-src" style="--x:48.52%;--y:61.25%;--w:8.59%;--h:15.28%"></span><svg class="ov-link" viewBox="0 0 256 90" preserveAspectRatio="none" aria-hidden="true"><line x1="91.4" y1="55.1" x2="166" y2="0"/><line x1="91.4" y1="68.9" x2="166" y2="90"/></svg><img class="ov-zoom" src="static/images/overview/000524_037_ours_inset_050.jpg" alt="" loading="lazy"></div>
+            <div class="ov-cell"><img src="static/images/overview/000524_037_ours_reproj_065.jpg" alt="Our meshes on the video at moment 3, with a zoom on the same performer's legs" loading="lazy"><span class="ov-src" style="--x:45.31%;--y:57.36%;--w:11.88%;--h:21.11%"></span><svg class="ov-link" viewBox="0 0 256 90" preserveAspectRatio="none" aria-hidden="true"><line x1="91.5" y1="51.6" x2="166" y2="0"/><line x1="91.5" y1="70.6" x2="166" y2="90"/></svg><img class="ov-zoom" src="static/images/overview/000524_037_ours_inset_065.jpg" alt="" loading="lazy"></div>
+            <span class="rf-row">World space</span>
+            <img src="static/images/overview/000524_037_prompthmr_world_037.jpg" alt="World space at moment 1: ours in color and PromptHMR in gray close together" loading="lazy">
+            <img src="static/images/overview/000524_037_prompthmr_world_050.jpg" alt="World space at moment 2: PromptHMR in gray moves toward the camera, ours stays" loading="lazy">
+            <img src="static/images/overview/000524_037_prompthmr_world_065.jpg" alt="World space at moment 3: PromptHMR in gray has drifted toward the camera, ours stays where they dance" loading="lazy">
+          </div>
+        </div>
+        <figcaption><b>Drift comes from a camera-human scale mismatch.</b> As the camera moves in (left, 1 to 3), PromptHMR
+          slips off the performers in 2D and drifts toward the camera in world space (gray). Footing stays on the
+          performers and keeps them close to where they dance (color).</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- ================================================================
+     02 K-POP STRESS TEST: the 626 broadcast clips, the dataset profile and its charts
+================================================================ -->
+  <section id="stress-test" class="tone-mist">
+    <div class="container">
+      <div class="reveal">
+        <div class="kicker"><b>02</b>The K-Pop stress test</div>
+        <h2 class="title">Test: Fast, large camera motion with dense choreography.</h2>
+      </div>
+
+      <div class="part-head reveal">
+        <div><span class="bignum grad count" data-to="626">626</span>
+          <h3>broadcast clips</h3>
+        </div>
+        <div>
+          <p>Clips split at shot cuts, each showing several performers in a wide shot. 60.23k frames <span
+              class="nobr">and 366.29k poses</span>.</p>
+          <ul class="specs compact">
+            <li><span class="num grad">5&times;</span><span class="lbl">faster camera than EMDB</span></li>
+            <li><span class="num grad"><span class="count" data-to="12">12</span></span><span class="lbl">performers in
+                a
+                frame, at most</span></li>
+            <li><span class="num grad">1.8&times;</span><span class="lbl">more abrupt camera motion than EMDB</span></li>
+          </ul>
+        </div>
+      </div>
+      <div class="card reveal">
+        <span class="eyebrow">Dataset profile</span>
+        <div class="profile">
+        <div>
+        <div class="table-wrap">
+          <table class="bench">
+            <thead>
+              <tr>
+                <th>Metric</th>
+                <th class="hl">K-Pop</th>
+                <th>EMDB</th>
+                <th class="left">Implication</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Speed (body/s)</td>
+                <td class="hl">1.05</td>
+                <td>0.20</td>
+                <td class="left">Higher average camera motion.</td>
+              </tr>
+              <tr>
+                <td>Max speed (body/s)</td>
+                <td class="hl">2.53</td>
+                <td>0.48</td>
+                <td class="left">More extreme motion bursts.</td>
+              </tr>
+              <tr>
+                <td>Acceleration/speed (1/s)</td>
+                <td class="hl">1.95</td>
+                <td>1.10</td>
+                <td class="left">More abrupt motion changes relative to speed.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="note"><i>body</i> is one body length, so the datasets compare despite different framing.</p>
+        </div>
+        <figure class="card-part">
+          <div class="chart-key"><span><i></i>K-Pop clips</span><span><i class="emdb"></i>EMDB sequences</span></div>
+          <div class="charts" role="img"
+            aria-label="Focal-length and performers-per-clip distributions of K-Pop versus EMDB">
+            <div class="chart">
+              <h4>Focal length (px)</h4>
+              <div id="chart-focal"></div>
+            </div>
+            <div class="chart">
+              <h4>Performers per clip</h4>
+              <div id="chart-people"></div>
+            </div>
+          </div>
+        </figure>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ================================================================
+     03 METHOD: the diagnosis and the correction, the equations beside the drift explainer, then the before/after
+================================================================ -->
+  <section id="method" class="tone-white">
+    <div class="container">
+      <div class="reveal">
+        <div class="kicker"><b>03</b>Method</div>
+        <h2 class="title"><span class="grad">One scale from planted feet</span> to remove the drift.</h2>
+        <p class="lead full">World space composes the camera path from visual odometry with each performer's position
+          from human mesh recovery. The two measure length at their own scales, and the image cannot show the
+          mismatch. <b>The drift enters where the two are combined.</b></p>
+      </div>
+
+      <div class="reveal">
+        <span class="eyebrow">Diagnosis and correction</span>
+      </div>
+      <div class="explain reveal">
+        <div>
+          <h3 class="sub">Two estimates of the same camera motion.</h3>
+          <p>Visual odometry gives the camera's motion, &Delta;T. The meshes give a second estimate, &Delta;T', because
+            each performer's position
+            relative to the camera changes as it moves. The two should agree, but <b>their scales can differ</b>:
+            &Delta;T' = s&Delta;T. Once they are
+            combined, a performer who is standing still appears to move by &Delta;&Wcirc;, a fraction of <span
+              class="nobr">the camera's motion</span>:</p>
+          <div class="eqbox"><math display="block">
+              <mi mathvariant="normal">&Delta;</mi>
+              <mover>
+                <mi>W</mi>
+                <mo>^</mo>
+              </mover>
+              <mo>&asymp;</mo>
+              <mo>(</mo>
+              <mn>1</mn>
+              <mo>&minus;</mo>
+              <mi>s</mi>
+              <mo>)</mo>
+              <mi mathvariant="normal">&Delta;</mi>
+              <mi>T</mi>
+            </math></div>
+          <p>Performers rarely stand still for a whole clip, but <b>a planted foot stays still</b> while it touches
+            the floor. Both &Delta;&Wcirc; and &Delta;T can be read off the pipeline, so every such interval is <b>one
+              measurement of s</b>. We pool these over performers p and frame pairs (i, j), each weighted by its
+            contact confidence w, and a least-squares fit gives <span class="nobr">a starting scale</span>:</p>
+          <div class="eqbox"><math display="block">
+              <msup>
+                <mi>s</mi>
+                <mrow>
+                  <mo>(</mo>
+                  <mn>0</mn>
+                  <mo>)</mo>
+                </mrow>
+              </msup>
+              <mo>=</mo>
+              <mn>1</mn>
+              <mo>&minus;</mo>
+              <mfrac>
+                <mrow>
+                  <mo>&sum;</mo>
+                  <msub>
+                    <mi>w</mi>
+                    <mrow>
+                      <mi>p</mi>
+                      <mo>,</mo>
+                      <mi>i</mi>
+                      <mi>j</mi>
+                    </mrow>
+                  </msub>
+                  <mi mathvariant="normal">&Delta;</mi>
+                  <msubsup>
+                    <mover>
+                      <mi>W</mi>
+                      <mo>^</mo>
+                    </mover>
+                    <mrow>
+                      <mi>p</mi>
+                      <mo>,</mo>
+                      <mi>i</mi>
+                      <mi>j</mi>
+                    </mrow>
+                    <mo>&top;</mo>
+                  </msubsup>
+                  <mi mathvariant="normal">&Delta;</mi>
+                  <msub>
+                    <mi>T</mi>
+                    <mrow>
+                      <mi>i</mi>
+                      <mi>j</mi>
+                    </mrow>
+                  </msub>
+                </mrow>
+                <mrow>
+                  <mo>&sum;</mo>
+                  <msub>
+                    <mi>w</mi>
+                    <mrow>
+                      <mi>p</mi>
+                      <mo>,</mo>
+                      <mi>i</mi>
+                      <mi>j</mi>
+                    </mrow>
+                  </msub>
+                  <msup>
+                    <mrow>
+                      <mo>&Vert;</mo>
+                      <mi mathvariant="normal">&Delta;</mi>
+                      <msub>
+                        <mi>T</mi>
+                        <mrow>
+                          <mi>i</mi>
+                          <mi>j</mi>
+                        </mrow>
+                      </msub>
+                      <mo>&Vert;</mo>
+                    </mrow>
+                    <mn>2</mn>
+                  </msup>
+                </mrow>
+              </mfrac>
+            </math></div>
+          <p>Footing then refines s inside a physically grounded optimization, where <b>only the foot-contact and
+              floor constraints update it</b>. The scale moves the camera and all performers together, so <span class="nobr">no
+              reprojection changes</span>.</p>
+        </div>
+
+        <figure class="viz">
+          <div class="viz-card">
+            <div class="viz-stage">
+              <canvas id="drift-canvas"
+                aria-label="Top-down view: a camera sweeps past performers who stand still; their composed positions drift along the camera path by (1 - s) times its displacement"></canvas>
+              <div class="seg" id="drift-mode" aria-label="Performers">
+                <button class="chip" data-mode="still" aria-pressed="true">Standing still</button><button class="chip"
+                  data-mode="dance" aria-pressed="false">Dancing</button>
+              </div>
+              <div class="legend"><span><i class="l-cam"></i>broadcast camera</span><span><i class="l-mark"></i><span
+                    id="drift-mark">where performers stand</span></span><span><i class="l-drift"></i>composed
+                  position</span><span class="l-grid">1 m grid</span></div>
+            </div>
+            <div class="viz-bar">
+              <label for="drift-s">s</label>
+              <div class="viz-track">
+                <input type="range" id="drift-s" min="-0.5" max="3" step="0.01" value="0.6">
+                <div class="viz-scale" aria-hidden="true">
+                  <i style="--f: .142857"></i><i class="one" style="--f: .428571"></i>
+                  <span class="bad" style="--f: .071429">invalid</span><span style="--f: .285714">too little</span><span
+                    style="--f: .714286">too much &rarr;</span>
+                </div>
+              </div>
+              <output id="drift-out" for="drift-s"></output>
+              <button class="chip" id="drift-fix">Correct (s = 1)</button>
+            </div>
+            <div class="viz-says" id="drift-says" aria-live="polite"></div>
+          </div>
+          <figcaption>A real K-Pop camera path, top-down. With Dancing, the drift adds <span class="nobr">onto real
+              motion</span>.</figcaption>
+        </figure>
+      </div>
+      <!-- before / after: the scale correction alone on broadcast clips, in a dark stage -->
+      <div class="stage dark reveal" id="before-after">
+        <h3 class="sub">PromptHMR-Vid on ViPE, before and after Footing.</h3>
+        <div class="readkey" aria-hidden="true">
+          <div><b>2D reprojection</b><strong>Before</strong> can slip off the performers; <strong>after</strong> stays
+            on
+            them.</div>
+          <div><b>World-space view</b><strong>Before</strong> (gray) drifts with the camera; <strong>after</strong> (color)
+            stays close to where they dance.</div>
+        </div>
+        <div class="cmp" id="ba" data-viewer3d="static/data/ba3d" data-viewer3d-at="split" tabindex="0" role="slider" aria-label="Divider between before and after the correction"
+          aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
+          <span class="tag">Before<span class="tag-more"> correction</span></span>
+          <span class="tag accent ours">After<span class="tag-more"> correction</span></span>
+          <span class="tag right"><i class="dot-ours"></i><b>After</b><i class="dot-base"></i><b>Before</b></span>
+          <div class="divider"><span><svg viewBox="0 0 24 24">
+                <path d="M9 6l-6 6 6 6M15 6l6 6-6 6" />
+              </svg></span></div>
+          <div class="bar"><span id="ba-bar"></span></div>
+        </div>
+        <div class="toolbar">
+          <div class="playback">
+            <button class="chip" id="ba-play">Pause</button>
+            <button class="chip" id="ba-back" title="Previous frame">&lsaquo; frame</button>
+            <button class="chip" id="ba-fwd" title="Next frame">frame &rsaquo;</button>
+            <span class="seg" id="ba-speeds" aria-label="Playback speed"></span>
+          </div>
+        </div>
+        <p class="note" id="ba-stats" aria-live="polite"></p>
+        <p class="note">Before runs the same optimization without the scale, so only the scale differs. The fixed
+          world-space view lines the two up on the opening frames. Other backbones and odometry are <span
+            class="nobr">scored in <a href="#backbones">Results</a>.</span></p>
+        <div class="thumbs" id="ba-thumbs" aria-label="Sequence selector"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================================================================
+     04 RESULTS: Part 1, the stationary performers. Part 2, the paired views and the Ratio figure. Part 3, the 626
+     clips: prior work, the comparison player in a dark stage, and backbones.
+================================================================ -->
+  <section id="results" class="tone-mist">
+    <div class="container">
+      <div class="reveal">
+        <div class="kicker"><b>04</b>Results</div>
+        <h2 class="title">The correction improves across clips and methods.</h2>
+      </div>
+
+      <div class="reveal">
+        <span class="eyebrow">Part 1 &middot; Stationary performers</span>
+        <h3 class="sub">Drift of stationary performers drops <span class="grad">from meters to centimeters</span>.</h3>
+        <p class="sublead">In 19 clips, picked by watching the videos, all 104 performers keep their feet fixed on the
+          floor, so <b>any distance their feet travel</b> in the world is drift. Each method is scored by this net
+          displacement and by <b>how well it still fits</b> the video. HAC and HTD-Refine leave much of the drift.
+          GVHMR keeps the performers in place but <span class="nobr">misaligns them</span>.</p>
+      </div>
+      <div class="card reveal">
+        <span class="eyebrow">Scores &middot; 19 clips, 104 performers</span>
+        <div class="table-wrap">
+          <table class="bench">
+            <thead>
+              <tr>
+                <th></th>
+                <th class="span">Image space</th>
+                <th class="span world">World space</th>
+              </tr>
+              <tr>
+                <th>Method</th>
+                <th>PCK <span class="unit">&uarr;</span></th>
+                <th>Net displacement <span class="unit">(m) &darr;</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="group">
+                <td colspan="3">PromptHMR-Vid on ViPE, each + row adding one correction</td>
+              </tr>
+              <tr>
+                <td>Raw composition</td>
+                <td>0.916</td>
+                <td>2.393</td>
+              </tr>
+              <tr class="sub">
+                <td>+ HAC</td>
+                <td>0.916</td>
+                <td>1.147</td>
+              </tr>
+              <tr class="sub">
+                <td>+ HTD-Refine</td>
+                <td class="second">0.924</td>
+                <td>2.381</td>
+              </tr>
+              <tr class="sub hl">
+                <td>+ Ours</td>
+                <td>0.912</td>
+                <td class="second">0.256</td>
+              </tr>
+              <tr class="group">
+                <td colspan="3">Released pipelines</td>
+              </tr>
+              <tr>
+                <td>TRAM</td>
+                <td class="best">0.933</td>
+                <td>2.721</td>
+              </tr>
+              <tr>
+                <td>PromptHMR</td>
+                <td>0.855</td>
+                <td>diverges<sup>&dagger;</sup></td>
+              </tr>
+              <tr>
+                <td>SLAHMR</td>
+                <td>0.733</td>
+                <td>1.200</td>
+              </tr>
+              <tr class="group">
+                <td colspan="3">Direct world-space prediction</td>
+              </tr>
+              <tr>
+                <td>GVHMR</td>
+                <td>0.394</td>
+                <td class="best">0.045</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="note">Net displacement is how far the feet move in the world from the first frame to the last, which
+          should be near zero. PCK counts keypoints of a separate detector that the projected joints reach within 15% of
+          its box height. HAC averages its per-person scales. <sup>&dagger;</sup>PromptHMR's optimization diverges on two
+          tracks in one clip, and without them its mean is 0.71&nbsp;m. <span class="nobr"><b>Bold</b> best,
+            <u>underline</u> second</span>.</p>
+      </div>
+
+      <div class="block reveal">
+        <span class="eyebrow">Part 2 &middot; 22 paired views</span>
+        <h3 class="sub">Against the reference, <span class="grad">closest</span> in position and scale.</h3>
+        <p class="sublead">Broadcast video has no world-space ground truth, so for 22 clips we built <b>a reference from
+            a static venue camera</b>. Each method runs on the broadcast video and is scored by <b>where it places the
+            performers</b>, against TRAM or PromptHMR-Vid on the <span class="nobr">reference camera's video</span>.</p>
+      </div>
+      <div class="card reveal">
+        <span class="eyebrow">Scores &middot; 22 paired views</span>
+        <div class="table-wrap">
+          <table class="bench">
+            <thead>
+              <tr>
+                <th></th>
+                <th class="span" colspan="2">Ratio Diff by reference <span class="unit">(%) &darr;</span></th>
+                <th class="span world" colspan="4">Error to the PromptHMR-Vid reference <span class="unit">(cm) &darr;</span></th>
+              </tr>
+              <tr>
+                <th>Method</th>
+                <th>TRAM</th>
+                <th>PromptHMR-Vid</th>
+                <th>(G) W-MPJPE</th>
+                <th>(G) WA-MPJPE</th>
+                <th>W-MPJPE</th>
+                <th>WA-MPJPE</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="group">
+                <td colspan="7">Direct world-space prediction</td>
+              </tr>
+              <tr>
+                <td>GVHMR</td>
+                <td>21.0</td>
+                <td>22.9</td>
+                <td>71.63</td>
+                <td>59.30</td>
+                <td class="best">48.40</td>
+                <td class="best">27.81</td>
+              </tr>
+              <tr class="group">
+                <td colspan="7">Compositional methods</td>
+              </tr>
+              <tr>
+                <td>TRAM</td>
+                <td>31.2</td>
+                <td>34.7</td>
+                <td>132.51</td>
+                <td>68.34</td>
+                <td>144.85</td>
+                <td>42.76</td>
+              </tr>
+              <tr class="sub">
+                <td>+ Ours</td>
+                <td class="second">14.5</td>
+                <td class="second">18.6</td>
+                <td class="second">69.53</td>
+                <td class="best">49.83</td>
+                <td>67.25</td>
+                <td>32.47</td>
+              </tr>
+              <tr>
+                <td>PromptHMR</td>
+                <td>18.0</td>
+                <td>24.6</td>
+                <td>89.60</td>
+                <td>57.25</td>
+                <td>90.04</td>
+                <td>35.51</td>
+              </tr>
+              <tr>
+                <td>SLAHMR</td>
+                <td>25.7</td>
+                <td>26.6</td>
+                <td>98.09</td>
+                <td>68.53</td>
+                <td>85.41</td>
+                <td>38.41</td>
+              </tr>
+              <tr>
+                <td>Raw composition<br>(PromptHMR-Vid)</td>
+                <td>46.3</td>
+                <td>49.7</td>
+                <td>183.51</td>
+                <td>82.23</td>
+                <td>217.73</td>
+                <td>44.70</td>
+              </tr>
+              <tr class="sub">
+                <td>+ HAC</td>
+                <td>30.8</td>
+                <td>34.4</td>
+                <td>114.47</td>
+                <td>68.85</td>
+                <td>126.75</td>
+                <td>40.02</td>
+              </tr>
+              <tr class="sub">
+                <td>+ HTD-Refine</td>
+                <td>46.1</td>
+                <td>49.5</td>
+                <td>176.91</td>
+                <td>81.43</td>
+                <td>208.31</td>
+                <td>44.17</td>
+              </tr>
+              <tr class="sub hl">
+                <td>+ Ours</td>
+                <td class="best">13.8</td>
+                <td class="best">16.1</td>
+                <td class="best">68.67</td>
+                <td class="second">51.41</td>
+                <td class="second">65.44</td>
+                <td class="second">32.46</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="note">Ratio is the one scale that best fits a method to the reference, and Ratio Diff averages its
+          distance from 1 over the pairs. W-MPJPE aligns on the first two frames, so it also counts later drift, and
+          WA-MPJPE aligns on all frames. (G) aligns the whole group with one transform, so it also penalizes a misplaced
+          performer. Scores use only the performer-frames that every method tracks, and SLAHMR is scored on the part of them it outputs. The TRAM reference passes its quality checks on 15 of the 22 pairs. Each + row adds a correction to
+          the composition above it. <span class="nobr"><b>Bold</b> best, <u>underline</u> second</span>.</p>
+      </div>
+
+      <figure class="card ratio-fig reveal">
+        <span class="eyebrow">On the floor &middot; one reference pair</span>
+        <div class="rf-wrap">
+          <div class="rf-grid">
+            <span class="rf-band" aria-hidden="true"></span>
+            <span></span>
+            <div class="rf-head">TRAM<span>Ratio Diff 45.9%</span></div>
+            <div class="rf-head">GVHMR<span>Ratio Diff 23.1%</span></div>
+            <div class="rf-head">PromptHMR<span>Ratio Diff 23.1%</span></div>
+            <div class="rf-head">SLAHMR<span>Ratio Diff 14.9%</span></div>
+            <div class="rf-head">HAC<span>Ratio Diff 41.6%</span></div>
+            <div class="rf-head">HTD-Refine<span>Ratio Diff 79.5%</span></div>
+            <div class="rf-head ours">Ours<span>Ratio Diff 7.8%</span></div>
+            <span class="rf-row">Start</span>
+            <img src="static/images/ratio/000003_041_tram_start.jpg" alt="TRAM at the start of the clip, over the reference" loading="lazy">
+            <img src="static/images/ratio/000003_041_gvhmr_start.jpg" alt="GVHMR at the start of the clip, over the reference" loading="lazy">
+            <img src="static/images/ratio/000003_041_prompthmr_start.jpg" alt="PromptHMR at the start of the clip, over the reference" loading="lazy">
+            <img src="static/images/ratio/000003_041_slahmr_start.jpg" alt="SLAHMR at the start of the clip, over the reference" loading="lazy">
+            <img src="static/images/ratio/000003_041_hac_start.jpg" alt="HAC at the start of the clip, over the reference" loading="lazy">
+            <img src="static/images/ratio/000003_041_htd-refine_start.jpg" alt="HTD-Refine at the start of the clip, over the reference" loading="lazy">
+            <img class="ours-start" src="static/images/ratio/000003_041_ours_start.jpg" alt="Ours at the start of the clip, over the reference" loading="lazy">
+            <span class="rf-row">End</span>
+            <img src="static/images/ratio/000003_041_tram_end.jpg" alt="TRAM at the end of the clip, over the reference" loading="lazy">
+            <img src="static/images/ratio/000003_041_gvhmr_end.jpg" alt="GVHMR at the end of the clip, over the reference" loading="lazy">
+            <img src="static/images/ratio/000003_041_prompthmr_end.jpg" alt="PromptHMR at the end of the clip, over the reference" loading="lazy">
+            <img src="static/images/ratio/000003_041_slahmr_end.jpg" alt="SLAHMR at the end of the clip, over the reference" loading="lazy">
+            <img src="static/images/ratio/000003_041_hac_end.jpg" alt="HAC at the end of the clip, over the reference" loading="lazy">
+            <img src="static/images/ratio/000003_041_htd-refine_end.jpg" alt="HTD-Refine at the end of the clip, over the reference" loading="lazy">
+            <img class="ours-end" src="static/images/ratio/000003_041_ours_end.jpg" alt="Ours at the end of the clip, over the reference" loading="lazy">
+          </div>
+        </div>
+        <figcaption><b>Each method against the reference on one pair.</b> Performers (color) are placed on the
+          reference (gray) by turning and shifting only. TRAM, HAC and HTD-Refine match the group's size but drift,
+          lowering their Ratio. SLAHMR also shares one scale across people, yet misplaces performers relative to one
+          another (teal). One PromptHMR performer lands meters away (arrow), and ours stays on the reference. <span
+            class="nobr">Floor tiles are 1&nbsp;m.</span></figcaption>
+      </figure>
+
+      <div class="block">
+      <div class="reveal">
+        <span class="eyebrow">Part 3 &middot; 626 clips</span>
+          <h3 class="sub">Prior methods get either 2D alignment <span class="grad">or</span> world-space
+            stability.</h3>
+          <p class="sublead">On the 626 broadcast clips, methods are scored by <b>how stable the result is</b> in world
+            space and <b>how well it still fits</b> the video. Footing skates the least while staying nearly as well
+            aligned as the best-aligned method, TRAM. TRAM, HAC and HTD-Refine stay aligned but skate, because their
+            scale still does not match the camera.</p>
+      </div>
+      <div class="card reveal">
+        <span class="eyebrow">Scores &middot; 626 clips</span>
+        <div class="table-wrap">
+          <table class="bench">
+            <thead>
+              <tr>
+                <th></th>
+                <th class="span">Image space</th>
+                <th class="span world" colspan="2">World space</th>
+              </tr>
+              <tr>
+                <th>Method</th>
+                <th>PCK <span class="unit">&uarr;</span></th>
+                <th>Jitter <span class="unit">(10&nbsp;m/s&sup3;) &darr;</span></th>
+                <th>Foot skating <span class="unit">(mm/frame) &darr;</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>TRAM</td>
+                <td class="best">0.919</td>
+                <td>313.63</td>
+                <td>131.80</td>
+              </tr>
+              <tr>
+                <td>PromptHMR</td>
+                <td>0.800</td>
+                <td>diverges<sup>&dagger;</sup></td>
+                <td>diverges<sup>&dagger;</sup></td>
+              </tr>
+              <tr>
+                <td>GVHMR</td>
+                <td>0.279</td>
+                <td>29.62</td>
+                <td>23.92</td>
+              </tr>
+              <tr>
+                <td>SLAHMR<sup>&sect;</sup></td>
+                <td>0.869</td>
+                <td>32.32</td>
+                <td class="second">21.32</td>
+              </tr>
+              <tr>
+                <td>HAC</td>
+                <td>0.897</td>
+                <td class="best">18.05</td>
+                <td>51.08</td>
+              </tr>
+              <tr>
+                <td>HTD-Refine</td>
+                <td class="second">0.902</td>
+                <td>66.93</td>
+                <td>50.58</td>
+              </tr>
+              <tr>
+                <td>PGO w/o scale (ours)</td>
+                <td>0.866</td>
+                <td>28.96</td>
+                <td>23.27</td>
+              </tr>
+              <tr class="hl">
+                <td>Ours</td>
+                <td>0.885</td>
+                <td class="second">27.09</td>
+                <td class="best">18.24</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="note">Foot skating is how far a foot within 5&nbsp;cm of the floor moves from one frame to the next, and
+          jitter is the third finite difference of joint positions. HAC and HTD-Refine run on PromptHMR-Vid with ViPE, as
+          ours does. PGO w/o scale is our optimization without the scale. <sup>&dagger;</sup>PromptHMR's optimization
+          diverges on some tracks. <sup>&sect;</sup>SLAHMR returns no result on several clips, which its row leaves out.
+          <span class="nobr"><b>Bold</b> best, <u>underline</u> second</span>.</p>
+      </div>
+
+      <!-- the comparison player: a baseline left of the divider, ours right -->
+      <div class="stage dark reveal" id="comparison">
+        <span class="eyebrow">On real clips</span>
+        <h3 class="sub">Each baseline against ours, on the same clip.</h3>
+        <div class="cmp" id="cmp" tabindex="0" role="slider" aria-label="Divider between baseline and ours"
+          aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
+          <span class="tag" id="cmp-tag"></span>
+          <span class="tag accent ours">Ours</span>
+          <span class="tag right" id="cmp-key"></span>
+          <div class="divider"><span><svg viewBox="0 0 24 24">
+                <path d="M9 6l-6 6 6 6M15 6l6 6-6 6" />
+              </svg></span></div>
+          <div class="bar"><span id="cmp-bar"></span></div>
+        </div>
+        <div class="toolbar">
+          <div class="seg" id="cmp-base" aria-label="Baseline"></div>
+          <div class="playback">
+            <button class="chip" id="cmp-play">Pause</button>
+            <button class="chip" id="cmp-back" title="Previous frame">&lsaquo; frame</button>
+            <button class="chip" id="cmp-fwd" title="Next frame">frame &rsaquo;</button>
+            <span class="seg" id="cmp-speeds" aria-label="Playback speed"></span>
+          </div>
+        </div>
+        <p class="verdict" id="cmp-verdict" aria-live="polite"></p>
+        <p class="note">In the world-space view, held fixed, ours is in color and the baseline in gray, lined up with ours
+          once on the opening
+          frames, so the two part only where they disagree.</p>
+        <div class="thumbs" id="cmp-thumbs" aria-label="Sequence selector"></div>
+      </div>
+
+      <div class="block reveal" id="backbones">
+        <h3 class="sub">A <span class="grad">drop-in</span> for various backbones and odometry.</h3>
+      </div>
+      <div class="table-side reveal">
+        <p class="aside">On every pair, the correction <b>removes most of the jitter and foot skating</b> of the same
+          backbone and odometry without it. It skates less than TRAM, GVHMR, HAC and HTD-Refine and <b>aligns better
+            than GVHMR and PromptHMR</b>. TRAM predicts no foot contact, so its rows (<sup>&Dagger;</sup>) borrow
+          contact <span class="nobr">from PromptHMR-Vid</span>.
+        </p>
+        <div class="card">
+          <span class="eyebrow">Scores &middot; 626 clips</span>
+          <div class="table-wrap">
+            <table class="bench">
+              <thead>
+                <tr>
+                  <th></th>
+                  <th class="span">Image space</th>
+                  <th class="span world" colspan="2">World space</th>
+                </tr>
+                <tr>
+                  <th>Backbone</th>
+                  <th>PCK <span class="unit">&uarr;</span></th>
+                  <th>Jitter <span class="unit">(10&nbsp;m/s&sup3;) &darr;</span></th>
+                  <th>Foot skating <span class="unit">(mm/frame) &darr;</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="group">
+                  <td colspan="4">Composition with ViPE</td>
+                </tr>
+                <tr class="hl">
+                  <td>PromptHMR-Vid</td>
+                  <td>0.885</td>
+                  <td>27.09</td>
+                  <td>18.24</td>
+                </tr>
+                <tr>
+                  <td>GVHMR</td>
+                  <td>0.895</td>
+                  <td>35.07</td>
+                  <td>23.08</td>
+                </tr>
+                <tr>
+                  <td>TRAM<sup>&Dagger;</sup></td>
+                  <td>0.887</td>
+                  <td>48.28</td>
+                  <td>22.52</td>
+                </tr>
+                <tr class="group">
+                  <td colspan="4">Composition with masked DROID-SLAM</td>
+                </tr>
+                <tr>
+                  <td>PromptHMR-Vid</td>
+                  <td>0.866</td>
+                  <td>27.59</td>
+                  <td>19.50</td>
+                </tr>
+                <tr>
+                  <td>TRAM<sup>&Dagger;</sup></td>
+                  <td>0.870</td>
+                  <td>47.26</td>
+                  <td>21.84</td>
+                </tr>
+                <tr class="group">
+                  <td colspan="4">Composition with DA3</td>
+                </tr>
+                <tr>
+                  <td>PromptHMR-Vid</td>
+                  <td>0.868</td>
+                  <td>27.10</td>
+                  <td>18.95</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="note">Each row is our correction on that backbone and odometry. The first row is ours as in the
+            tables above.</p>
+        </div>
+      </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================================================================
+     05 APPLICATIONS: reshooting a performance, with the interactive 3D view
+================================================================ -->
+  <section id="applications" class="dark">
+    <div class="container wide">
+      <div class="container">
+        <div class="reveal">
+          <div class="kicker"><b>05</b>Applications</div>
+          <h2 class="title">Stable world space opens up new views of the performance.</h2>
+          <p class="lead full">In one stable world frame, the performance can be <b>re-filmed with a new camera</b>, even
+            <b>a real one from another broadcast</b>.</p>
+        </div>
+      </div>
+      <!-- render only, no broadcast footage; the 3D panel covers the bottom-right quarter -->
+      <figure class="reveal quad-fig">
+        <div class="panel quad" id="reshoot" data-vid="000236_006" data-viewer3d="static/data/reshoot3d"
+          data-viewer3d-at="quarter">
+          <video data-src="static/videos/applications/000236_006_reshoot.mp4"
+            data-poster="static/videos/applications/000236_006_reshoot.jpg" autoplay muted loop playsinline
+            disablepictureinpicture></video>
+          <span class="tag">Broadcast camera</span>
+          <span class="tag q-right accent">Another broadcast's camera</span>
+          <span class="tag q-low accent">Fixed front</span>
+          <span class="tag q-right q-low accent">Free camera</span>
+        </div>
+        <figcaption>One reconstruction, filmed by its broadcast camera, by the camera move of a different
+          broadcast, from a fixed front view of the whole formation, and from a free camera.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- ================================================================
+     CITATION
+================================================================ -->
+  <section id="citation" class="tone-white">
+    <div class="container reveal">
+      <div class="kicker">Citation</div>
+      <div class="bib">
+        <button class="chip" id="copy-bib">Copy</button>
+        <pre id="bib-text">@article{chien2026footing,
+  title   = {Footing: One Scale from Planted Feet for Multi-Person World-Space Recovery in Broadcast Dance Video},
+  author  = {Chien, Hao-Jen and Chao, Wei-Lun and Liu, Yu-Lun},
+  journal = {arXiv preprint arXiv:2610.19729},
+  year    = {2026}
+}</pre>
+      </div>
+    </div>
+  </section>
+
+
+
+  <!-- plain scripts sharing globals, so the page also opens from file:// -->
+  <script src="static/js/data.js"></script>
+  <script src="static/js/common.js"></script>
+  <script src="static/js/players.js"></script>
+  <script src="static/js/explainer.js"></script>
+  <script src="static/js/page.js"></script>
+  <!-- the interactive 3D views: a module, so http(s) only -->
+  <script type="importmap">
+    { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js",
+                   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
+  </script>
+  <script type="module" src="static/js/viewer3d.js"></script>
+</body>
+
+</html>
